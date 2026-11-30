@@ -1,5 +1,6 @@
 import sqlite3
 import pandas as pd
+import plotly.express as px
 import streamlit as st
 
 st.set_page_config(page_title="Financial Reports", layout="wide")
@@ -37,7 +38,7 @@ col4.metric("Net Profit / (Loss)", f"€{net_profit:,.2f}")
 
 st.divider()
 
-# 4. Three tabs with tables and interactive charts
+# 4. Three tabs with tables and interactive chart switchers
 tab1, tab2, tab3 = st.tabs(
     ["Balance Sheet", "Income Statement", "Trial Balance"]
 )
@@ -57,11 +58,36 @@ with tab1:
           ),
       },
   )
+
   st.subheader("Accounting Equation Overview")
+  tipo_grafico_1 = st.radio(
+      "Select chart style:",
+      ["Bar Chart", "Pie Chart", "Donut Chart"],
+      horizontal=True,
+      key="chart_bs",
+  )
   resumen_balance = df_balance.groupby("AccountType", as_index=False)[
       "AccountBalance"
   ].sum()
-  st.bar_chart(resumen_balance, x="AccountType", y="AccountBalance")
+
+  if tipo_grafico_1 == "Bar Chart":
+    fig1 = px.bar(
+        resumen_balance,
+        x="AccountType",
+        y="AccountBalance",
+        color="AccountType",
+        text_auto=",.2f",
+    )
+  elif tipo_grafico_1 == "Pie Chart":
+    fig1 = px.pie(
+        resumen_balance, names="AccountType", values="AccountBalance", hole=0
+    )
+  else:
+    fig1 = px.pie(
+        resumen_balance, names="AccountType", values="AccountBalance", hole=0.45
+    )
+
+  st.plotly_chart(fig1, use_container_width=True)
 
 with tab2:
   st.subheader("Income Statement")
@@ -81,8 +107,33 @@ with tab2:
           ),
       },
   )
+
   st.subheader("Revenue & Expenses Breakdown")
-  st.bar_chart(df_resultados, x="AccountName", y="AccountBalance")
+  tipo_grafico_2 = st.radio(
+      "Select chart style:",
+      ["Bar Chart", "Pie Chart", "Donut Chart"],
+      horizontal=True,
+      key="chart_is",
+  )
+
+  if tipo_grafico_2 == "Bar Chart":
+    fig2 = px.bar(
+        df_resultados,
+        x="AccountName",
+        y="AccountBalance",
+        color="AccountType",
+        text_auto=",.2f",
+    )
+  elif tipo_grafico_2 == "Pie Chart":
+    fig2 = px.pie(
+        df_resultados, names="AccountName", values="AccountBalance", hole=0
+    )
+  else:
+    fig2 = px.pie(
+        df_resultados, names="AccountName", values="AccountBalance", hole=0.45
+    )
+
+  st.plotly_chart(fig2, use_container_width=True)
 
 with tab3:
   st.subheader("Trial Balance")
@@ -109,8 +160,31 @@ with tab3:
   c2.success(f"**Total Credits:** €{total_credit:,.2f}")
 
   st.subheader("Debits vs. Credits by Account")
+  tipo_grafico_3 = st.radio(
+      "Select chart style:",
+      ["Grouped Bar Chart", "Horizontal Bar Chart"],
+      horizontal=True,
+      key="chart_tb",
+  )
   df_activas = df_comprobacion[
       (df_comprobacion["DebitBalance"] > 0)
       | (df_comprobacion["CreditBalance"] > 0)
   ]
-  st.bar_chart(df_activas, x="AccountName", y=["DebitBalance", "CreditBalance"])
+
+  if tipo_grafico_3 == "Grouped Bar Chart":
+    fig3 = px.bar(
+        df_activas,
+        x="AccountName",
+        y=["DebitBalance", "CreditBalance"],
+        barmode="group",
+    )
+  else:
+    fig3 = px.bar(
+        df_activas,
+        y="AccountName",
+        x=["DebitBalance", "CreditBalance"],
+        orientation="h",
+        barmode="group",
+    )
+
+  st.plotly_chart(fig3, use_container_width=True)
