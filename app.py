@@ -37,7 +37,7 @@ col4.metric("Net Profit / (Loss)", f"€{net_profit:,.2f}")
 
 st.divider()
 
-# 4. Three tabs with currency-formatted tables (€ #,##0.00)
+# 4. Three tabs with tables and interactive charts
 tab1, tab2, tab3 = st.tabs(
     ["Balance Sheet", "Income Statement", "Trial Balance"]
 )
@@ -53,10 +53,15 @@ with tab1:
           "AccountName": st.column_config.TextColumn("Account Name"),
           "AccountType": st.column_config.TextColumn("Account Type"),
           "AccountBalance": st.column_config.NumberColumn(
-              "Balance", format="€ %.2f"
+              "Balance", format="€ %,.2f"
           ),
       },
   )
+  st.subheader("Accounting Equation Overview")
+  resumen_balance = df_balance.groupby("AccountType", as_index=False)[
+      "AccountBalance"
+  ].sum()
+  st.bar_chart(resumen_balance, x="AccountType", y="AccountBalance")
 
 with tab2:
   st.subheader("Income Statement")
@@ -69,13 +74,15 @@ with tab2:
           "AccountName": st.column_config.TextColumn("Account Name"),
           "AccountType": st.column_config.TextColumn("Account Type"),
           "AccountBalance": st.column_config.NumberColumn(
-              "Balance", format="€ %.2f"
+              "Balance", format="€ %,.2f"
           ),
           "NetImpact": st.column_config.NumberColumn(
-              "Net Impact", format="€ %.2f"
+              "Net Impact", format="€ %,.2f"
           ),
       },
   )
+  st.subheader("Revenue & Expenses Breakdown")
+  st.bar_chart(df_resultados, x="AccountName", y="AccountBalance")
 
 with tab3:
   st.subheader("Trial Balance")
@@ -88,10 +95,10 @@ with tab3:
           "AccountName": st.column_config.TextColumn("Account Name"),
           "AccountType": st.column_config.TextColumn("Account Type"),
           "DebitBalance": st.column_config.NumberColumn(
-              "Debit", format="€ %.2f"
+              "Debit", format="€ %,.2f"
           ),
           "CreditBalance": st.column_config.NumberColumn(
-              "Credit", format="€ %.2f"
+              "Credit", format="€ %,.2f"
           ),
       },
   )
@@ -100,3 +107,10 @@ with tab3:
   c1, c2 = st.columns(2)
   c1.info(f"**Total Debits:** €{total_debit:,.2f}")
   c2.success(f"**Total Credits:** €{total_credit:,.2f}")
+
+  st.subheader("Debits vs. Credits by Account")
+  df_activas = df_comprobacion[
+      (df_comprobacion["DebitBalance"] > 0)
+      | (df_comprobacion["CreditBalance"] > 0)
+  ]
+  st.bar_chart(df_activas, x="AccountName", y=["DebitBalance", "CreditBalance"])
